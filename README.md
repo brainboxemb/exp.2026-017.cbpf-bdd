@@ -72,7 +72,7 @@ The Gherkin input is trusted repository Python model code (Box and Cylinder are 
 
 ## Documentation traceability
 
-Each scenario carries a stable `@SPEC_...` operation link and a `@CASE_...` scenario identity. Scenario titles remain human-readable and may change independently. A scenario outline shares the scenario ID; its individual JUnit cases remain distinct by their pytest parameter IDs. The pytest-bdd adapter records these tags and backend in standard JUnit testcase properties. Behave uses the same Gherkin tags without changing its test logic. See Experiment 018 for their documentation use.
+Each scenario carries a stable `@SPEC_...` operation link and a `@CASE_...` scenario identity. Scenario titles remain human-readable and may change independently. A scenario outline shares the scenario ID; its individual JUnit cases remain distinct by their pytest parameter IDs. The pytest-bdd adapter records these tags and backend in standard JUnit testcase properties. Behave uses the same Gherkin tags without changing its test logic. The optional `@example` tag designates one non-parameterized scenario for output capture in documentation. See Experiment 018 for their documentation use.
 
 ## Results
 

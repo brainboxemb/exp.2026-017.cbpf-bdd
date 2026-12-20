@@ -1,17 +1,17 @@
 @stub
 Feature: SolidCraft command generation
 
-  @SPEC_BOX @CASE_BOX_STUB_CREATE
+  @SPEC_BOX @CASE_BOX_STUB_CREATE @example
   Scenario: Create a box
     Given Box(10, 10, 10)
     Then CBPF generates solid.box(10, 10, 10)
 
-  @SPEC_CYLINDER @CASE_CYLINDER_STUB_CREATE
+  @SPEC_CYLINDER @CASE_CYLINDER_STUB_CREATE @example
   Scenario: Create a cylinder
     Given Cylinder(d=8, h=20)
     Then CBPF generates solid.cylinder(8, 20)
 
-  @SPEC_CUT @CASE_CUT_STUB_CENTER
+  @SPEC_CUT @CASE_CUT_STUB_CENTER @example
   Scenario: Create a plate with a hole
     Given Box(60, 40, 10) - Cylinder(d=8, h=20)
     Then CBPF generates solid.box(60, 40, 10)

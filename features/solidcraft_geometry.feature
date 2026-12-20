@@ -1,7 +1,7 @@
 @native
 Feature: SolidCraft geometry
 
-  @SPEC_BOX @CASE_BOX_NATIVE_CREATE
+  @SPEC_BOX @CASE_BOX_NATIVE_CREATE @example
   Scenario: Create a box
     Given Box(10, 10, 10)
     Then the model contains 1 closed solid
@@ -9,7 +9,7 @@ Feature: SolidCraft geometry
     And its volume is 1000 mm3
     And it has 6 planar faces
 
-  @SPEC_CUT @CASE_CUT_NATIVE_CENTER
+  @SPEC_CUT @CASE_CUT_NATIVE_CENTER @example
   Scenario: Create a plate with a hole
     Given Box(60, 40, 10) - Cylinder(d=8, h=20)
     Then the model contains 1 closed solid
