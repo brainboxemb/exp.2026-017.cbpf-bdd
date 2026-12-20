@@ -1,12 +1,12 @@
 from math import isclose
 
 import pytest
-from pytest_bdd import parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from model import Box
 
 
-scenarios("../features/box.feature")
+scenarios("../features/box.feature", "../features/solidcraft_commands.feature")
 
 
 @when(
@@ -41,3 +41,22 @@ def check_bounds(box, length, width, height):
 def check_error(error):
     assert isinstance(error, ValueError)
     assert str(error) == "Box dimensions must be finite and positive"
+
+
+@given("the CBPF model", target_fixture="source")
+def model_source(docstring):
+    return docstring
+
+
+@when("the model is translated to SolidCraft commands", target_fixture="commands")
+def translate_model(source):
+    from command_generation import generate_commands
+
+    return generate_commands(source)
+
+
+@then("the complete SolidCraft command sequence is")
+def check_commands(commands, docstring):
+    import json
+
+    assert commands == json.loads(docstring)

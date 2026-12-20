@@ -2,3 +2,4 @@ behave==1.3.3
 pytest==8.4.2
 pytest-bdd==8.1.0
 pytest-xdist==3.8.0
+cbpf @ git+https://github.com/brainboxemb/lib.py.cad.cbpf.git@cbbf48d7cbce87d3c062305ed4a52414604459f1

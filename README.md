@@ -18,7 +18,7 @@ Compare Behave and pytest-bdd using the same Gherkin feature files and the same 
 
 ## Boundaries
 
-This is a test-method experiment, not the next CBPF implementation. No production CBPF dependency, custom runner, custom CI orchestration or CAD engine is needed for Step 01. The initial arithmetic model is not a CAD kernel. SolidCraft integration is a later experiment.
+This is a test-method experiment, not the next CBPF implementation. The original arithmetic example is a runner smoke test, not a CAD kernel. The primary experiment now also tests the actual CBPF frontend-to-SolidCraft-command translation using a pinned CBPF source revision. No custom runner, custom CI orchestration or CAD engine is required for command generation. Actual geometry verification remains a separate experiment.
 
 ## Run locally
 
@@ -45,3 +45,14 @@ Both BDD commands must run the same scenarios. Run all pytest tests with `python
 - [pytest-bdd documentation](https://pytest-bdd.readthedocs.io/en/stable/)
 - [pytest documentation](https://docs.pytest.org/)
 - [pytest-xdist documentation](https://pytest-xdist.readthedocs.io/)
+
+## Command generation integration test
+
+[features/solidcraft_commands.feature](features/solidcraft_commands.feature) is the main CAD integration example. It contains actual CBPF Python input and the complete expected native JSON command list. Both runners use the same specification. The helper calls the pinned CBPF compiler and SolidCraft shape translator; it does not manufacture the expected command or start a CAD session.
+
+The cube is centered at the origin, so the pinned backend's literal placement convention emits corner [-5, -5, -5]. The assertion compares the whole ordered command sequence, including parameters, identity and count. This verifies generation and serialization of a standalone command, not transmission, runtime-dependent binding or CAD geometry.
+
+```sh
+python -m behave features/solidcraft_commands.feature
+python -m pytest tests/test_features.py -k centered -v
+```
