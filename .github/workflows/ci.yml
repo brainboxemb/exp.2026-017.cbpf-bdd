@@ -38,9 +38,9 @@ jobs:
       - name: pytest-bdd
         if: matrix.runner == 'pytest-bdd'
         run: python -m pytest tests/test_features.py -m ${{ matrix.backend }} -q --junitxml=reports/pytest-bdd.xml
-      - name: Command checker self-tests
+      - name: Shared checker self-tests
         if: matrix.runner == 'pytest-bdd' && matrix.backend == 'stub'
-        run: python -m pytest tests/test_command_generation.py -q --junitxml=reports/checker.xml
+        run: python -m pytest tests/test_command_generation.py tests/test_geometry_checks.py -q --junitxml=reports/checker.xml
       - name: Verify that an incorrect expectation fails
         if: matrix.backend == 'stub'
         shell: bash

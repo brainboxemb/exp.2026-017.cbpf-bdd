@@ -24,10 +24,14 @@ All four jobs passed in [CI run 50652784710](https://github.com/brainboxemb/exp.
 | Behave | 9/9 | 4/4 | 0.016 s | 0.684 s |
 | pytest-bdd | 9/9 | 4/4 | 0.45 s | 1.58 s |
 
-11/11 checker self-tests passed. Both runners also correctly rejected the deliberately incorrect box length (99 instead of 10) with a nonzero test-failure exit code and a solid.box.length assertion. The original feature is restored in the temporary runner checkout. pytest-bdd also reported a redundant fixture teardown error after the intended assertion. The subsequent change skips that redundant assertion and improves the expected/actual diagnostic; its execution evidence is pending.
+11/11 checker self-tests passed. Both runners also correctly rejected the deliberately incorrect box length (99 instead of 10) with a nonzero test-failure exit code and a solid.box.length assertion. The original feature is restored in the temporary runner checkout. pytest-bdd also reported a redundant fixture teardown error after the intended assertion. The subsequent change skips that redundant assertion and improves the expected/actual diagnostic; [CI run 50652934996](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions/runs/50652934996) passed all four jobs and confirmed the cleaner diagnostic.
 
 The preceding workflow revision (3c048ef, run 50652726361) failed before jobs started due to YAML corruption during editing. Commit 862db4f corrected the workflow; no CAD test result was obtained from the invalid revision.
 
+## Readable volume expectations
+
+Implementation prepared; execution evidence pending. The centered hole scenario uses an independent volume formula, while the offset hole scenario checks only relevant geometry and omits the redundant volume assertion. Both runners share the same restricted arithmetic evaluator and volume tolerance. Ten unit cases cover numeric and formula inputs, unsupported expressions and a wrong measurement.
+
 ## Remaining evaluation
 
-Confirm the cleaner diagnostic and compare serial/parallel execution with identical timing boundaries, at least three samples per configuration. No framework selection is made yet.
+Verify the revised volume scenarios and compare serial/parallel execution with identical timing boundaries, at least three samples per configuration. No framework selection is made yet.

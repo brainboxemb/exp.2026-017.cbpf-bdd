@@ -35,9 +35,16 @@ Scenario: Create a plate with an offset hole
   Given Box(60, 40, 10) - Cylinder(d=8, h=20).move(x=15)
   Then the model contains 1 closed solid
   And its dimensions are 60 by 40 by 10 mm
-  And its volume is 23497.3451754 mm3
   And it has a through hole of diameter 8 mm at [15, 0]
 ```
+
+Assert only properties relevant to the scenario. Volume is optional; when it matters, use an independent engineering formula rather than a precomputed decimal:
+
+```gherkin
+And its volume is 60*40*10 - pi*4**2*10 mm3
+```
+
+The same volume step accepts ordinary numbers or arithmetic with `pi`, parentheses and `+ - * / **`. Both runners share the calculation and tolerance. Expressions use the standard Python AST with a restricted numeric evaluator; no arbitrary code is executed.
 
 ## Experiment plan
 
@@ -52,7 +59,7 @@ Python 3.12, a virtual environment and `python -m pip install -r requirements.tx
 ```sh
 python -m behave --tags=@stub
 python -m pytest tests/test_features.py -m stub
-python -m pytest tests/test_command_generation.py
+python -m pytest tests/test_command_generation.py tests/test_geometry_checks.py
 
 # Requires a real SolidCraft CLI 0.57.0 on PATH.
 python -m behave --tags=@native

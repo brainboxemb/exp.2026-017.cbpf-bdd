@@ -7,7 +7,7 @@ from command_generation import (
     CommandCheck, check_invalid_dimension, generate_commands, inspect_geometry,
 )
 
-from geometry_checks import check_planar_faces, check_through_hole
+from geometry_checks import check_planar_faces, check_through_hole, check_volume
 
 
 scenarios("../features/solidcraft_commands.feature", "../features/solidcraft_geometry.feature")
@@ -60,10 +60,9 @@ def dimensions(bodies, x, y, z):
     assert tuple(b-a for a, b in zip(body.minimum, body.maximum)) == pytest.approx((x, y, z))
 
 
-@then(parsers.parse("its volume is {volume:g} mm3"))
-def volume(bodies, volume):
-    (body,) = bodies
-    assert body.volume_mm3 == pytest.approx(volume)
+@then(parsers.parse("its volume is {expression} mm3"))
+def volume(bodies, expression):
+    check_volume(bodies, expression)
 
 
 @then(parsers.parse("its bounds are {low} to {high}"))
