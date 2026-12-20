@@ -6,11 +6,21 @@ The earlier verbose single-box command specification passed both runners and the
 
 ## Compact specifications and real geometry
 
-Status: implementation prepared; execution evidence pending.
+[CI run 50652120811](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions/runs/50652120811), commit ef099a1: all four jobs passed with CBPF cbbf48d and SolidCraft 0.57.0 (native jobs verified the CLI version).
 
-- Stub: nine scenario instances, including Boolean cut, translated placement, invalid dimensions and exact command order/count.
-- Native: three scenarios, with actual SolidCraft 0.57.0 measurements of a cube, plate with hole and centered bounds.
-- Both suites run with both frameworks against CBPF revision cbbf48d7cbce87d3c062305ed4a52414604459f1.
-- The stub uses the existing EmbeddedConnector host boundary; only replies are mocked. Native uses a real engine.
-- Command shorthand is limited to the documented positional mapping; native geometry checks do not yet prove hole location/topology.
-- Record actual CI runs, scenario counts, failure propagation and runtime before marking this experiment complete.
+| Runner | Stub scenarios | Native scenarios | Runner-reported stub time | Runner-reported native time |
+| --- | ---: | ---: | ---: | ---: |
+| Behave | 9/9 | 3/3 | 0.023 s | 0.399 s |
+| pytest-bdd | 9/9 | 3/3 | 0.31 s | 1.03 s |
+
+Additionally, 11/11 pytest command checker self-tests passed (0.19 s). The times above are a single sample and use different runner timing definitions; they are not a fair performance comparison.
+
+## On-demand geometry inspection
+
+Implementation prepared; execution evidence pending. Nine stub scenarios remain unchanged. Four native scenarios now include an offset hole. The cube requests six planar faces; both holes request a through-hole inspection (cylinder properties, wall area, centroid and two centerline rays). Only the requested native queries are executed. This does not claim general topology verification.
+
+The updated CI also challenges each runner with one deliberately incorrect box expectation and requires a nonzero test-failure exit code. The original feature is restored in the temporary runner checkout.
+
+## Remaining evaluation
+
+Collect the new CI results and compare serial/parallel execution with identical timing boundaries, at least three samples per configuration. No framework selection is made yet.

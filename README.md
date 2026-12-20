@@ -25,9 +25,19 @@ Scenario: Create a box
   Then the model contains 1 closed solid
   And its dimensions are 10 by 10 by 10 mm
   And its volume is 1000 mm3
+  And it has 6 planar faces
 ```
 
-The real SolidCraft backend executes the model in a new native session and retrieves measurements through Forge.measure(). The test compares actual body count, closure, dimensions, volume and (when specified) bounds against independent expectations. This does not yet verify feature topology or hole location; those need additional native inspection checks.
+The real SolidCraft backend executes the model in a new native session and retrieves measurements through Forge.measure(). The test compares actual body count, closure, dimensions, volume and (when specified) bounds against independent expectations. Face inspection and ray queries run only when requested. A through-hole check for a Z-axis bore verifies the observed cylindrical radius, axis, XY center, wall area, axial centroid and two unobstructed rays through the center. This is a targeted geometric check, not a general topology proof. The internal native query adapter is tied to the pinned CBPF version.
+
+```gherkin
+Scenario: Create a plate with an offset hole
+  Given Box(60, 40, 10) - Cylinder(d=8, h=20).move(x=15)
+  Then the model contains 1 closed solid
+  And its dimensions are 60 by 40 by 10 mm
+  And its volume is 23497.3451754 mm3
+  And it has a through hole of diameter 8 mm at [15, 0]
+```
 
 ## Experiment plan
 

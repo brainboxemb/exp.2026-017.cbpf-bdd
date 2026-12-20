@@ -5,6 +5,7 @@ import json
 import os
 import shlex
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -37,17 +38,20 @@ def generate_commands(expression):
     ]
 
 
+@contextmanager
 def inspect_geometry(expression):
     # A fresh engine session per scenario. The CLI may be installed directly
     # or supplied as a Docker command by CI. Never substitute stub geometry.
     command = tuple(shlex.split(os.environ.get("SOLIDCRAFT_COMMAND", "solidcraft-cli")))
     with tempfile.TemporaryDirectory(dir=Path.cwd()) as directory:
         forge = Forge()
-        forge.configure_backend(SolidCraftBackend(command, workspace=Path(directory)))
+        backend = SolidCraftBackend(command, workspace=Path(directory))
+        forge.configure_backend(backend)
         model = load(forge, expression)
         with forge:
-            forge.execute(model)
-            return forge.measure()
+            result = forge.execute(model)
+            assert not result.simulated
+            yield forge.measure(), backend
 
 
 # Positional shorthand is a test convention, not a SolidCraft Python API.

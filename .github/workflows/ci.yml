@@ -41,6 +41,26 @@ jobs:
       - name: Command checker self-tests
         if: matrix.runner == 'pytest-bdd' && matrix.backend == 'stub'
         run: python -m pytest tests/test_command_generation.py -q --junitxml=reports/checker.xml
+      - name: Verify that an incorrect expectation fails
+        if: matrix.backend == 'stub'
+        shell: bash
+        run: |
+          feature=features/solidcraft_commands.feature
+          cp "$feature" "$RUNNER_TEMP/solidcraft_commands.feature"
+          trap 'cp "$RUNNER_TEMP/solidcraft_commands.feature" "$feature"' EXIT
+          sed -i '0,/Then CBPF generates solid.box(10, 10, 10)/s//Then CBPF generates solid.box(99, 10, 10)/' "$feature"
+          status=0
+          if [ "${{ matrix.runner }}" = behave ]; then
+            python -m behave "$feature" --name '^Create a box
+        if: always()
+        with:
+          name: reports-${{ matrix.runner }}-${{ matrix.backend }}
+          path: reports/
+ || status=$?
+          else
+            python -m pytest tests/test_features.py -k 'test_create_a_box and not different' -q || status=$?
+          fi
+          test "$status" -eq 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

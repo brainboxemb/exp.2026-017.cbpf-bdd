@@ -7,6 +7,8 @@ from command_generation import (
     CommandCheck, check_invalid_dimension, generate_commands, inspect_geometry,
 )
 
+from geometry_checks import check_planar_faces, check_through_hole
+
 
 scenarios("../features/solidcraft_commands.feature", "../features/solidcraft_geometry.feature")
 
@@ -35,8 +37,14 @@ def invalid_dimension(expression):
 
 
 @pytest.fixture
-def bodies(expression):
-    return inspect_geometry(expression)
+def geometry(expression):
+    with inspect_geometry(expression) as observed:
+        yield observed
+
+
+@pytest.fixture
+def bodies(geometry):
+    return geometry[0]
 
 
 @then(parsers.parse("the model contains {count:d} closed solid"))
@@ -62,3 +70,15 @@ def bounds(bodies, low, high):
     (body,) = bodies
     assert body.minimum == pytest.approx(literal_eval(low))
     assert body.maximum == pytest.approx(literal_eval(high))
+
+
+@then(parsers.parse("it has {count:d} planar faces"))
+def planar_faces(geometry, count):
+    bodies, backend = geometry
+    check_planar_faces(backend, bodies, count)
+
+
+@then(parsers.parse("it has a through hole of diameter {diameter:g} mm at {center}"))
+def through_hole(geometry, diameter, center):
+    bodies, backend = geometry
+    check_through_hole(backend, bodies, diameter, literal_eval(center))

@@ -1,4 +1,5 @@
 from ast import literal_eval
+from contextlib import ExitStack
 
 from behave import given, then
 from pytest import approx
@@ -6,6 +7,8 @@ from pytest import approx
 from command_generation import (
     CommandCheck, check_invalid_dimension, generate_commands, inspect_geometry,
 )
+
+from geometry_checks import check_planar_faces, check_through_hole
 
 
 @given("{expression}")
@@ -31,7 +34,9 @@ def invalid_dimension(context):
 
 @then("the model contains {count:d} closed solid")
 def closed_solids(context, count):
-    context.bodies = inspect_geometry(context.expression)
+    stack = ExitStack()
+    context.add_cleanup(stack.close)
+    context.bodies, context.backend = stack.enter_context(inspect_geometry(context.expression))
     assert len(context.bodies) == count
     assert all(body.closed for body in context.bodies)
 
@@ -53,3 +58,13 @@ def bounds(context, low, high):
     (body,) = context.bodies
     assert body.minimum == approx(literal_eval(low))
     assert body.maximum == approx(literal_eval(high))
+
+
+@then("it has {count:d} planar faces")
+def planar_faces(context, count):
+    check_planar_faces(context.backend, context.bodies, count)
+
+
+@then("it has a through hole of diameter {diameter:g} mm at {center}")
+def through_hole(context, diameter, center):
+    check_through_hole(context.backend, context.bodies, diameter, literal_eval(center))
