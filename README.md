@@ -1,58 +1,58 @@
 # CBPF BDD experiment
 
-Experiment 2026-017 evaluates executable functional specifications for a future CBPF implementation.
+Experiment 2026-017 compares Behave and pytest-bdd for compact executable CBPF specifications. Both use the same features and the actual pinned CBPF library. This is not a new CAD library.
 
-## Objective
+## Two test levels
 
-Compare Behave and pytest-bdd using the same Gherkin feature files and the same small Python implementation. Determine whether BDD improves the clarity, test coverage and maintenance of CAD requirements without introducing custom test infrastructure.
+### 1. Stubbed SolidCraft transport — command generation
+
+```gherkin
+Scenario: Create a plate with a hole
+  Given Box(60, 40, 10) - Cylinder(d=8, h=20)
+  Then CBPF generates solid.box(60, 40, 10)
+  And then solid.cylinder(8, 20, operation="cut", targets=["FixtureBody"])
+```
+
+The real CBPF frontend, IR, backend and serializer run. A standard mock replaces only the native host callback and returns fixed body identities. The actual emitted requests are checked, including their order, count and every specified parameter. Omitted parameters are not asserted; specify defaults when relevant. No CAD engine is started.
+
+Expected calls use standard Python AST/literal parsing and a small explicit positional mapping for box and cylinder. Other parameters use keywords. They are never evaluated as code. The stub currently handles at most two body operations; it is not a generic CAD simulator.
+
+### 2. Real SolidCraft — geometry inspection
+
+```gherkin
+Scenario: Create a box
+  Given Box(10, 10, 10)
+  Then the model contains 1 closed solid
+  And its dimensions are 10 by 10 by 10 mm
+  And its volume is 1000 mm3
+```
+
+The real SolidCraft backend executes the model in a new native session and retrieves measurements through Forge.measure(). The test compares actual body count, closure, dimensions, volume and (when specified) bounds against independent expectations. This does not yet verify feature topology or hole location; those need additional native inspection checks.
 
 ## Experiment plan
 
-| Step | Experiment | Acceptance criteria |
-| --- | --- | --- |
-| 01 | Runner comparison | Both runners execute the same feature file, including positive and negative scenarios; failures cause a non-zero exit status. |
-| 02 | Parameterized scenarios | Add cases through Examples tables without adding runner-specific steps; demonstrate step reuse across CAD operations. |
-| 03 | SolidCraft integration | Verify actual geometry (volume, bounding box, topology) using the same functional specifications; isolate CAD sessions. |
-| 04 | Performance | Measure serial and parallel execution separately from installation, with at least three runs per configuration; record versions, test counts, median and range. |
-| 05 | Evaluation | Compare readability, runner-specific code, reporting, selection, isolation, performance and maintenance; recommend a framework with supporting evidence. |
-
-## Boundaries
-
-This is a test-method experiment, not the next CBPF implementation. The original arithmetic example is a runner smoke test, not a CAD kernel. The primary experiment now also tests the actual CBPF frontend-to-SolidCraft-command translation using a pinned CBPF source revision. No custom runner, custom CI orchestration or CAD engine is required for command generation. Actual geometry verification remains a separate experiment.
+1. Compare both runners with the same compact command scenarios, including invalid input, order and missing/extra commands.
+2. Execute both runners with real SolidCraft and independently verify the measured geometry.
+3. Compare reporting, amount of step code, maintainability and serial/parallel execution time. Measure three runs per configuration, separate installation from execution, and report median and range.
 
 ## Run locally
 
-Use Python 3.12 and create a virtual environment:
+Python 3.12, a virtual environment and `python -m pip install -r requirements.txt`.
 
 ```sh
-python -m venv .venv
+python -m behave --tags=@stub
+python -m pytest tests/test_features.py -m stub
+python -m pytest tests/test_command_generation.py
+
+# Requires a real SolidCraft CLI 0.57.0 on PATH.
+python -m behave --tags=@native
+python -m pytest tests/test_features.py -m native
 ```
 
-Activate it (`source .venv/bin/activate` on Linux/macOS, or `.venv\Scripts\Activate.ps1` on Windows PowerShell), then run:
+The native CLI command can also be supplied through SOLIDCRAFT_COMMAND. CI uses the pinned runtime image from the selected CBPF revision and runs the four combinations independently. Native tests fail if the engine is unavailable; they never fall back to a stub.
 
-```sh
-python -m pip install -r requirements.txt
-python -m behave features
-python -m pytest tests/test_features.py -q
-python -m pytest tests/test_box.py -q
-```
+The Gherkin input is trusted repository Python model code (Box and Cylinder are imported automatically). Expected calls are data, not executable code.
 
-Both BDD commands must run the same scenarios. Run all pytest tests with `python -m pytest`. The minimal GitHub Actions workflow runs the two BDD suites and unit tests independently.
+## Results
 
-## References
-
-- [Behave documentation](https://behave.readthedocs.io/en/stable/)
-- [pytest-bdd documentation](https://pytest-bdd.readthedocs.io/en/stable/)
-- [pytest documentation](https://docs.pytest.org/)
-- [pytest-xdist documentation](https://pytest-xdist.readthedocs.io/)
-
-## Command generation integration test
-
-[features/solidcraft_commands.feature](features/solidcraft_commands.feature) is the main CAD integration example. It contains actual CBPF Python input and the complete expected native JSON command list. Both runners use the same specification. The helper calls the pinned CBPF compiler and SolidCraft shape translator; it does not manufacture the expected command or start a CAD session.
-
-The cube is centered at the origin, so the pinned backend's literal placement convention emits corner [-5, -5, -5]. The assertion compares the whole ordered command sequence, including parameters, identity and count. This verifies generation and serialization of a standalone command, not transmission, runtime-dependent binding or CAD geometry.
-
-```sh
-python -m behave features/solidcraft_commands.feature
-python -m pytest tests/test_features.py -k centered -v
-```
+See [docs/results.md](docs/results.md). No performance or framework decision is assumed before evidence is available.

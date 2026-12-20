@@ -1,19 +1,16 @@
 # Experiment results
 
-## Step 01 — Runner comparison
+## Baseline
+
+The earlier verbose single-box command specification passed both runners and the arithmetic unit suite in [CI run 50651020991](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions/runs/50651020991). The arithmetic smoke example is retired from the active suite.
+
+## Compact specifications and real geometry
 
 Status: implementation prepared; execution evidence pending.
 
-Both runners use features/box.feature and model.py. The feature contains six scenario instances (three valid and three invalid). Four additional pytest unit cases check the model independently.
-
-Record the CI run, actual scenario counts, failure propagation check, runtime, runner-specific implementation size and any differences before marking this experiment complete. No CAD geometry has been verified.
-
-## Steps 02–05
-
-Not yet executed. See the acceptance criteria in README.md.
-
-## Command generation integration
-
-Status: implementation prepared; execution evidence pending.
-
-The new shared feature tests real CBPF source compilation and native command serialization at pinned revision cbbf48d7cbce87d3c062305ed4a52414604459f1. Expected: one exact solid.box command for a centered 10 mm cube. Both runners now expect seven scenario instances each. The command expectation was checked against the pinned translator and its existing translation tests; execution remains to be verified. No engine execution or geometric validation is claimed.
+- Stub: nine scenario instances, including Boolean cut, translated placement, invalid dimensions and exact command order/count.
+- Native: three scenarios, with actual SolidCraft 0.57.0 measurements of a cube, plate with hole and centered bounds.
+- Both suites run with both frameworks against CBPF revision cbbf48d7cbce87d3c062305ed4a52414604459f1.
+- The stub uses the existing EmbeddedConnector host boundary; only replies are mocked. Native uses a real engine.
+- Command shorthand is limited to the documented positional mapping; native geometry checks do not yet prove hole location/topology.
+- Record actual CI runs, scenario counts, failure propagation and runtime before marking this experiment complete.

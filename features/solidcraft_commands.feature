@@ -1,28 +1,38 @@
+@stub
 Feature: SolidCraft command generation
-  CBPF translates Python CAD models into the expected native commands
-  without starting the SolidCraft engine.
 
-  Scenario: Create a centered 10 mm cube
-    Given the CBPF model
-      """
-      from cbpf import Box
+  Scenario: Create a box
+    Given Box(10, 10, 10)
+    Then CBPF generates solid.box(10, 10, 10)
 
-      model = Box(10, 10, 10)
-      """
-    When the model is translated to SolidCraft commands
-    Then the complete SolidCraft command sequence is
-      """
-      [
-        {
-          "command": "solid.box",
-          "params": {
-            "length": 10,
-            "width": 10,
-            "height": 10,
-            "operation": "new",
-            "corner": [-5, -5, -5],
-            "body_name": "Box"
-          }
-        }
-      ]
-      """
+  Scenario: Create a cylinder
+    Given Cylinder(d=8, h=20)
+    Then CBPF generates solid.cylinder(8, 20)
+
+  Scenario: Create a plate with a hole
+    Given Box(60, 40, 10) - Cylinder(d=8, h=20)
+    Then CBPF generates solid.box(60, 40, 10)
+    And then solid.cylinder(8, 20, operation="cut", targets=["FixtureBody"])
+
+  Scenario: Create a plate with an offset hole
+    Given Box(60, 40, 10) - Cylinder(d=8, h=20).move(x=15)
+    Then CBPF generates solid.box(60, 40, 10)
+    And then solid.cylinder(8, 20, operation="cut", base=[15, 0, -10])
+
+  Scenario: Verify centered box placement and defaults
+    Given Box(10, 10, 10)
+    Then CBPF generates solid.box(10, 10, 10, operation="new", corner=[-5, -5, -5], body_name="Box")
+
+  Scenario Outline: Create a box with different dimensions
+    Given Box(<x>, <y>, <z>)
+    Then CBPF generates solid.box(<x>, <y>, <z>)
+
+    Examples:
+      | x  | y  | z  |
+      | 60 | 40 | 10 |
+      | 20 | 30 | 40 |
+      | 15 | 25 | 35 |
+
+  Scenario: Reject an invalid box
+    Given Box(10, -5, 10)
+    Then CBPF raises a validation error

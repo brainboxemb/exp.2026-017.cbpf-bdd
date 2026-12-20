@@ -1,8 +1,10 @@
 # Working agreements
 
-- Keep this repository an experiment in BDD, not a replacement CAD library.
-- Use one shared Gherkin specification and one shared model for both runners.
-- Keep runner adapters small; do not implement a custom test runner or parser.
-- Use standard pytest/Behave options and a single GitHub Actions workflow.
-- Record experiment questions and acceptance criteria before implementation. Record actual results separately; never claim an unexecuted test passed.
+- Keep this an experiment in BDD, not a new CAD library.
+- Use the same feature files in Behave and pytest-bdd.
+- Keep command generation and real native geometry inspection separate.
+- Never simulate geometry in the native suite or derive expected values from the implementation under test.
+- Use standard runner options, a single simple CI workflow, standard Python AST/literal parsing for expected calls, and no custom grammar or test runner.
+- Keep specifications compact and document any shorthand or limits.
+- Record actual evidence separately; never claim an unexecuted test passed.
 - Write documentation and code in plain technical English.

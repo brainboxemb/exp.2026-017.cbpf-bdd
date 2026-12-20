@@ -1,10 +1,106 @@
-"""Exercise the actual pinned CBPF source-to-command pipeline."""
+"""Run real CBPF with either a stubbed transport or the real CAD engine."""
 
-from cbpf.backend.solidcraft.translators.shape import ShapeTranslator
-from cbpf.compilation.compiler import compile_model_source
+import ast
+import json
+import os
+import shlex
+import tempfile
+from pathlib import Path
+from unittest.mock import Mock
+
+from cbpf import ForgeError
+from cbpf.backend.solidcraft import EmbeddedConnector, SolidCraftBackend
+from cbpf.forge import Forge
 
 
-def generate_commands(source: str) -> list[dict]:
-    model = compile_model_source(source, "bdd_model.py")
-    plan = ShapeTranslator().translate(model)
-    return [step.command.to_dict() for step in plan]
+def load(forge, expression):
+    return forge.load_model(f"from cbpf import Box, Cylinder\nmodel = {expression}\n")
+
+
+def generate_commands(expression):
+    # Fixed independent responses, not fabricated geometry. The actual
+    # SolidCraft backend must bind the second command to the observed identity.
+    host = Mock(side_effect=[
+        json.dumps(dict(created_bodies=["FixtureBody"], changed_bodies=[],
+                        removed_bodies=[], bodies=["FixtureBody"])),
+        json.dumps(dict(created_bodies=[], changed_bodies=["FixtureBody"],
+                        removed_bodies=[], bodies=["FixtureBody"])),
+    ])
+    forge = Forge()
+    forge.configure_backend(SolidCraftBackend(connector=EmbeddedConnector(host)))
+    model = load(forge, expression)
+    with forge:
+        forge.execute(model)
+    return [
+        {"command": call.args[0], "params": json.loads(call.args[1])}
+        for call in host.call_args_list
+    ]
+
+
+def inspect_geometry(expression):
+    # A fresh engine session per scenario. The CLI may be installed directly
+    # or supplied as a Docker command by CI. Never substitute stub geometry.
+    command = tuple(shlex.split(os.environ.get("SOLIDCRAFT_COMMAND", "solidcraft-cli")))
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as directory:
+        forge = Forge()
+        forge.configure_backend(SolidCraftBackend(command, workspace=Path(directory)))
+        model = load(forge, expression)
+        with forge:
+            forge.execute(model)
+            return forge.measure()
+
+
+# Positional shorthand is a test convention, not a SolidCraft Python API.
+POSITIONAL = {
+    "solid.box": ("length", "width", "height"),
+    "solid.cylinder": ("diameter", "height"),
+}
+
+
+def expected_command(text):
+    """Use standard Python AST and literal evaluation, not a custom grammar."""
+    call = ast.parse(text, mode="eval").body
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name)):
+        raise ValueError(f"Expected a native command call: {text}")
+    name = f"{call.func.value.id}.{call.func.attr}"
+    fields = POSITIONAL.get(name, ())
+    if len(call.args) > len(fields):
+        raise ValueError(f"Too many positional arguments for {name}")
+    params = dict(zip(fields, map(ast.literal_eval, call.args)))
+    for keyword in call.keywords:
+        if keyword.arg is None or keyword.arg in params:
+            raise ValueError(f"Unsupported or duplicate parameter: {keyword.arg}")
+        params[keyword.arg] = ast.literal_eval(keyword.value)
+    return name, params
+
+
+class CommandCheck:
+    def __init__(self, commands):
+        self.commands = commands
+        self.index = 0
+
+    def next(self, text):
+        name, params = expected_command(text)
+        assert self.index < len(self.commands), f"Missing command {self.index + 1}: {name}"
+        actual = self.commands[self.index]
+        assert actual["command"] == name, f"Command {self.index + 1}: {actual}"
+        for key, value in params.items():
+            assert key in actual["params"], f"Missing {name}.{key}: {actual}"
+            assert actual["params"][key] == value, f"{name}.{key}: {actual}"
+        self.index += 1
+
+    def complete(self):
+        assert self.index == len(self.commands), (
+            f"Unexpected commands: {self.commands[self.index:]}"
+        )
+
+
+def check_invalid_dimension(expression):
+    try:
+        generate_commands(expression)
+    except ForgeError as error:
+        assert error.code == "INVALID_DIMENSION", error
+        assert error.phase == "model_definition", error
+    else:
+        raise AssertionError("Expected INVALID_DIMENSION")

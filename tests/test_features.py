@@ -1,62 +1,64 @@
-from math import isclose
+from ast import literal_eval
 
 import pytest
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then
 
-from model import Box
-
-
-scenarios("../features/box.feature", "../features/solidcraft_commands.feature")
-
-
-@when(
-    parsers.parse("I create a box of {length:g} by {width:g} by {height:g} mm"),
-    target_fixture="box",
+from command_generation import (
+    CommandCheck, check_invalid_dimension, generate_commands, inspect_geometry,
 )
-def create_box(length, width, height):
-    return Box(length, width, height)
 
 
-@when(
-    parsers.parse("I attempt to create a box of {length:g} by {width:g} by {height:g} mm"),
-    target_fixture="error",
-)
-def attempt_box(length, width, height):
-    with pytest.raises(ValueError) as caught:
-        Box(length, width, height)
-    return caught.value
+scenarios("../features/solidcraft_commands.feature", "../features/solidcraft_geometry.feature")
+
+
+@given(parsers.parse("{expression}"), target_fixture="expression")
+def model_expression(expression):
+    return expression
+
+
+@pytest.fixture
+def command_check(expression):
+    check = CommandCheck(generate_commands(expression))
+    yield check
+    check.complete()
+
+
+@then(parsers.parse("CBPF generates {command}"))
+@then(parsers.parse("then {command}"))
+def check_command(command_check, command):
+    command_check.next(command)
+
+
+@then("CBPF raises a validation error")
+def invalid_dimension(expression):
+    check_invalid_dimension(expression)
+
+
+@pytest.fixture
+def bodies(expression):
+    return inspect_geometry(expression)
+
+
+@then(parsers.parse("the model contains {count:d} closed solid"))
+def closed_solids(bodies, count):
+    assert len(bodies) == count
+    assert all(body.closed for body in bodies)
+
+
+@then(parsers.parse("its dimensions are {x:g} by {y:g} by {z:g} mm"))
+def dimensions(bodies, x, y, z):
+    (body,) = bodies
+    assert tuple(b-a for a, b in zip(body.minimum, body.maximum)) == pytest.approx((x, y, z))
 
 
 @then(parsers.parse("its volume is {volume:g} mm3"))
-def check_volume(box, volume):
-    assert isclose(box.volume, volume)
+def volume(bodies, volume):
+    (body,) = bodies
+    assert body.volume_mm3 == pytest.approx(volume)
 
 
-@then(parsers.parse("its bounding box is {length:g} by {width:g} by {height:g} mm"))
-def check_bounds(box, length, width, height):
-    assert box.bounding_box == (length, width, height)
-
-
-@then("a dimension validation error is raised")
-def check_error(error):
-    assert isinstance(error, ValueError)
-    assert str(error) == "Box dimensions must be finite and positive"
-
-
-@given("the CBPF model", target_fixture="source")
-def model_source(docstring):
-    return docstring
-
-
-@when("the model is translated to SolidCraft commands", target_fixture="commands")
-def translate_model(source):
-    from command_generation import generate_commands
-
-    return generate_commands(source)
-
-
-@then("the complete SolidCraft command sequence is")
-def check_commands(commands, docstring):
-    import json
-
-    assert commands == json.loads(docstring)
+@then(parsers.parse("its bounds are {low} to {high}"))
+def bounds(bodies, low, high):
+    (body,) = bodies
+    assert body.minimum == pytest.approx(literal_eval(low))
+    assert body.maximum == pytest.approx(literal_eval(high))

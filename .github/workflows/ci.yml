@@ -14,7 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [behave, pytest-bdd, unit]
+        runner: [behave, pytest-bdd]
+        backend: [stub, native]
+    env:
+      SOLIDCRAFT_IMAGE: ghcr.io/brainboxemb/cad-solidcraft@sha256:2c4335dd7124c03237e48006608fbdbc591e1a37636e9e37dd05bab011344849
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,17 +25,24 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements.txt
+      - name: Prepare real SolidCraft 0.57.0
+        if: matrix.backend == 'native'
+        run: |
+          docker pull "$SOLIDCRAFT_IMAGE"
+          docker run --rm "$SOLIDCRAFT_IMAGE" solidcraft-cli --version | tee version.txt
+          grep -Fx 'solidcraft-cli 0.57.0' version.txt
+          echo "SOLIDCRAFT_COMMAND=docker run --rm -i --network none --user $(id -u):$(id -g) -e HOME=/tmp -v '$PWD:$PWD' $SOLIDCRAFT_IMAGE solidcraft-cli" >> "$GITHUB_ENV"
       - name: Behave
-        if: matrix.suite == 'behave'
-        run: python -m behave features --junit --junit-directory reports
+        if: matrix.runner == 'behave'
+        run: python -m behave --tags=@${{ matrix.backend }} --junit --junit-directory reports
       - name: pytest-bdd
-        if: matrix.suite == 'pytest-bdd'
-        run: python -m pytest tests/test_features.py -q --junitxml=reports/pytest-bdd.xml
-      - name: Unit tests
-        if: matrix.suite == 'unit'
-        run: python -m pytest tests/test_box.py -q --junitxml=reports/unit.xml
+        if: matrix.runner == 'pytest-bdd'
+        run: python -m pytest tests/test_features.py -m ${{ matrix.backend }} -q --junitxml=reports/pytest-bdd.xml
+      - name: Command checker self-tests
+        if: matrix.runner == 'pytest-bdd' && matrix.backend == 'stub'
+        run: python -m pytest tests/test_command_generation.py -q --junitxml=reports/checker.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reports-${{ matrix.suite }}
+          name: reports-${{ matrix.runner }}-${{ matrix.backend }}
           path: reports/
