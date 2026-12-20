@@ -28,7 +28,7 @@ Scenario: Create a box
   And it has 6 planar faces
 ```
 
-The real SolidCraft backend executes the model in a new native session and retrieves measurements through Forge.measure(). The test compares actual body count, closure, dimensions, volume and (when specified) bounds against independent expectations. Face inspection and ray queries run only when requested. A through-hole check for a Z-axis bore verifies the observed cylindrical radius, axis, XY center, wall area, axial centroid and two unobstructed rays through the center. This is a targeted geometric check, not a general topology proof. The internal native query adapter is tied to the pinned CBPF version.
+The real SolidCraft backend executes the model in a new native session and retrieves measurements through Forge.measure(). The test compares actual body count, closure, dimensions, volume and (when specified) bounds against independent expectations. Face inspection and ray queries run only when requested. A through-hole check for a Z-axis bore verifies the observed cylindrical radius, axis, XY center, wall area, axial centroid and two unobstructed rays through the center. This is a targeted geometric check, not a general topology proof. The internal native query adapter is tied to the pinned CBPF version. Native observations record trace boundaries immediately before and after Forge.execute(), before Forge.measure() or any test inspection. Consumers can separate actual CBPF output from verification by execution phase, without guessing from command names.
 
 ```gherkin
 Scenario: Create a plate with an offset hole

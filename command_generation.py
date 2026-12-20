@@ -6,6 +6,7 @@ import os
 import shlex
 import tempfile
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -38,6 +39,14 @@ def generate_commands(expression):
     ]
 
 
+@dataclass(frozen=True)
+class NativeObservation:
+    bodies: tuple
+    backend: SolidCraftBackend
+    execution_start: int
+    execution_end: int
+
+
 @contextmanager
 def inspect_geometry(expression):
     # A fresh engine session per scenario. The CLI may be installed directly
@@ -49,9 +58,13 @@ def inspect_geometry(expression):
         forge.configure_backend(backend)
         model = load(forge, expression)
         with forge:
+            # Delimit the real CBPF execution before any test inspection.
+            # Do not classify requests by name: CBPF may query faces itself.
+            start = len(backend.trace)
             result = forge.execute(model)
+            end = len(backend.trace)
             assert not result.simulated
-            yield forge.measure(), backend
+            yield NativeObservation(forge.measure(), backend, start, end)
 
 
 # Positional shorthand is a test convention, not a SolidCraft Python API.

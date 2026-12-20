@@ -36,7 +36,8 @@ def invalid_dimension(context):
 def closed_solids(context, count):
     stack = ExitStack()
     context.add_cleanup(stack.close)
-    context.bodies, context.backend = stack.enter_context(inspect_geometry(context.expression))
+    observed = stack.enter_context(inspect_geometry(context.expression))
+    context.bodies, context.backend = observed.bodies, observed.backend
     assert len(context.bodies) == count
     assert all(body.closed for body in context.bodies)
 

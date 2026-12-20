@@ -45,7 +45,7 @@ def geometry(expression):
 
 @pytest.fixture
 def bodies(geometry):
-    return geometry[0]
+    return geometry.bodies
 
 
 @then(parsers.parse("the model contains {count:d} closed solid"))
@@ -74,11 +74,9 @@ def bounds(bodies, low, high):
 
 @then(parsers.parse("it has {count:d} planar faces"))
 def planar_faces(geometry, count):
-    bodies, backend = geometry
-    check_planar_faces(backend, bodies, count)
+    check_planar_faces(geometry.backend, geometry.bodies, count)
 
 
 @then(parsers.parse("it has a through hole of diameter {diameter:g} mm at {center}"))
 def through_hole(geometry, diameter, center):
-    bodies, backend = geometry
-    check_through_hole(backend, bodies, diameter, literal_eval(center))
+    check_through_hole(geometry.backend, geometry.bodies, diameter, literal_eval(center))
