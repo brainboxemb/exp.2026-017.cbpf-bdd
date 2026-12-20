@@ -1,0 +1,38 @@
+name: BDD comparison
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [behave, pytest-bdd, unit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Behave
+        if: matrix.suite == 'behave'
+        run: python -m behave features --junit --junit-directory reports
+      - name: pytest-bdd
+        if: matrix.suite == 'pytest-bdd'
+        run: python -m pytest tests/test_features.py -q --junitxml=reports/pytest-bdd.xml
+      - name: Unit tests
+        if: matrix.suite == 'unit'
+        run: python -m pytest tests/test_box.py -q --junitxml=reports/unit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.suite }}
+          path: reports/
