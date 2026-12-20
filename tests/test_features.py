@@ -22,7 +22,8 @@ def model_expression(expression):
 def command_check(expression):
     check = CommandCheck(generate_commands(expression))
     yield check
-    check.complete()
+    if not check.failed:
+        check.complete()
 
 
 @then(parsers.parse("CBPF generates {command}"))

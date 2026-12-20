@@ -83,16 +83,21 @@ class CommandCheck:
     def __init__(self, commands):
         self.commands = commands
         self.index = 0
+        self.failed = False
 
     def next(self, text):
+        self.failed = True
         name, params = expected_command(text)
         assert self.index < len(self.commands), f"Missing command {self.index + 1}: {name}"
         actual = self.commands[self.index]
         assert actual["command"] == name, f"Command {self.index + 1}: {actual}"
         for key, value in params.items():
             assert key in actual["params"], f"Missing {name}.{key}: {actual}"
-            assert actual["params"][key] == value, f"{name}.{key}: {actual}"
+            assert actual["params"][key] == value, (
+                f"{name}.{key}: expected {value!r}, got {actual['params'][key]!r}"
+            )
         self.index += 1
+        self.failed = False
 
     def complete(self):
         assert self.index == len(self.commands), (

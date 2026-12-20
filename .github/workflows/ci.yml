@@ -57,7 +57,10 @@ jobs:
           fi
           cat "$RUNNER_TEMP/negative.log"
           test "$status" -eq 1
-          grep -F 'solid.box.length' "$RUNNER_TEMP/negative.log"
+          grep -F 'solid.box.length: expected 99, got 10.0' "$RUNNER_TEMP/negative.log"
+          if [ "${{ matrix.runner }}" = pytest-bdd ]; then
+            grep -E '^=*[[:space:]]*1 failed, 12 deselected in ' "$RUNNER_TEMP/negative.log"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

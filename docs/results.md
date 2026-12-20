@@ -17,10 +17,17 @@ Additionally, 11/11 pytest command checker self-tests passed (0.19 s). The times
 
 ## On-demand geometry inspection
 
-Implementation prepared; execution evidence pending. Nine stub scenarios remain unchanged. Four native scenarios now include an offset hole. The cube requests six planar faces; both holes request a through-hole inspection (cylinder properties, wall area, centroid and two centerline rays). Only the requested native queries are executed. This does not claim general topology verification.
+All four jobs passed in [CI run 50652784710](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions/runs/50652784710), commit 862db4f. Nine stub scenarios remain unchanged. Four native scenarios now include an offset hole. The cube requests six planar faces; both holes request a through-hole inspection (cylinder properties, wall area, centroid and two centerline rays). Only the requested native queries are executed. This does not claim general topology verification.
 
-The updated CI also challenges each runner with one deliberately incorrect box expectation and requires a nonzero test-failure exit code. The original feature is restored in the temporary runner checkout.
+| Runner | Stub scenarios | Native scenarios | Runner-reported stub time | Runner-reported native time |
+| --- | ---: | ---: | ---: | ---: |
+| Behave | 9/9 | 4/4 | 0.016 s | 0.684 s |
+| pytest-bdd | 9/9 | 4/4 | 0.45 s | 1.58 s |
+
+11/11 checker self-tests passed. Both runners also correctly rejected the deliberately incorrect box length (99 instead of 10) with a nonzero test-failure exit code and a solid.box.length assertion. The original feature is restored in the temporary runner checkout. pytest-bdd also reported a redundant fixture teardown error after the intended assertion. The subsequent change skips that redundant assertion and improves the expected/actual diagnostic; its execution evidence is pending.
+
+The preceding workflow revision (3c048ef, run 50652726361) failed before jobs started due to YAML corruption during editing. Commit 862db4f corrected the workflow; no CAD test result was obtained from the invalid revision.
 
 ## Remaining evaluation
 
-Collect the new CI results and compare serial/parallel execution with identical timing boundaries, at least three samples per configuration. No framework selection is made yet.
+Confirm the cleaner diagnostic and compare serial/parallel execution with identical timing boundaries, at least three samples per configuration. No framework selection is made yet.
