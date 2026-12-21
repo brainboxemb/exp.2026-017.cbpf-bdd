@@ -1,5 +1,14 @@
 # CBPF BDD experiment
 
+| Repository status | Details |
+| --- | --- |
+| Lifecycle | Experimental — BDD runner comparison; no final runner selection |
+| MAIN | Reference comparison implemented; see the verified run |
+| DEV | Not used in this experiment |
+| Verification | [Successful run 50662382451](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions/runs/50662382451) at `751dbae` · [all runs](https://github.com/brainboxemb/exp.2026-017.cbpf-bdd/actions) |
+| Documentation | [Experiment results](docs/results.md); no published site |
+| Release | None; experimental test fixture |
+
 Experiment 2026-017 compares Behave and pytest-bdd for compact executable CBPF specifications. Both use the same features and the actual pinned CBPF library. This is not a new CAD library.
 
 ## Two test levels
